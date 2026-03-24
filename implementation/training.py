@@ -14,10 +14,10 @@ model = PPO(
 	"MlpPolicy",
 	env,
 	verbose=1,
-	learning_rate=3e-4,
-	n_steps=2048,
-	batch_size=256,
-	gamma=0.99,
+	learning_rate=1e-4,
+	n_steps=4096,
+	batch_size=512,
+	gamma=0.995,
 	tensorboard_log="./tensorboard_log/"
 )
 
