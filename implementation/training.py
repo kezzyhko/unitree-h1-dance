@@ -1,6 +1,7 @@
 from stable_baselines3 import PPO
 from stable_baselines3.common.monitor import Monitor
 from H1MimicEnv import H1MimicEnv
+import os
 
 env = H1MimicEnv(
 	urdf_path="../robot_model/h1.urdf",
@@ -20,6 +21,15 @@ model = PPO(
 	tensorboard_log="./tensorboard_log/"
 )
 
-model.learn(total_timesteps=5_000_000)
+try:
+	model.learn(total_timesteps=1_000_000_000_000_000)
+except KeyboardInterrupt:
+	print("KeyboardInterrupt")
+finally:
+	log_dir = model.logger.dir
+	os.makedirs(log_dir, exist_ok=True)
+	model_path = log_dir + "/model"
 
-model.save("h1_mimic")
+	print(f"Saving model to '{model_path}.zip'...")
+	model.save(model_path)
+	print(f"Model saved to '{model_path}.zip'")
