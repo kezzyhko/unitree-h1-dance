@@ -48,8 +48,19 @@ class H1MimicEnv(gym.Env):
 			act.name = j.name + "_act"
 			act.trntype = mujoco.mjtTrn.mjTRN_JOINT
 			act.target = j.name
-			act.ctrlrange = [-300, 300]
-			act.gear = np.array([1.,0,0,0,0,0], dtype=np.float64).reshape(6,1)
+
+			# PD control
+			act.biastype = mujoco.mjtBias.mjBIAS_AFFINE
+			act.gaintype = mujoco.mjtGain.mjGAIN_FIXED
+
+			act.gainprm = np.zeros((10,1), dtype=np.float64)
+			act.biasprm = np.zeros((10,1), dtype=np.float64)
+
+			act.gainprm[0] = 100.0   # kp
+			act.biasprm[1] = -2.0    # kd
+
+			# limit actions to joint range
+			act.ctrlrange = [j.range[0], j.range[1]]
 
 		self.model = self.spec.compile()
 		self.data = mujoco.MjData(self.model)
@@ -62,11 +73,7 @@ class H1MimicEnv(gym.Env):
 		self.dt = ref["dt"]
 		self.t = 0
 
-		# PD gains
-		self.kp = 100.0
-		self.kd = 2.0
-
-		# --- Spaces ---
+		# Spaces
 		nq, nv, nu = self.model.nq, self.model.nv, self.model.nu
 		self.observation_space = gym.spaces.Box(-np.inf, np.inf, shape=(nq + nv + 1,))
 		self.action_space = gym.spaces.Box(-1.0, 1.0, shape=(nu,))
@@ -79,7 +86,7 @@ class H1MimicEnv(gym.Env):
 		for i in range(len(ref["root_pos"])):
 			q = np.zeros(self.model.nq)
 			q[:3] = ref["root_pos"][i]
-			q[3:7] = ref["root_quat"][i][[3,0,1,2]] # wxyz
+			q[3:7] = ref["root_quat"][i][[3,0,1,2]]  # wxyz
 			q[7:] = ref["joint_pos"][i]
 			qpos.append(q)
 		return np.array(qpos)
@@ -103,20 +110,26 @@ class H1MimicEnv(gym.Env):
 		return self._get_obs(), {}
 
 	def step(self, action):
-		ref_qpos = self.ref_qpos[self.t]
-		target = ref_qpos[7:] + action*0.1
-		qpos = self.data.qpos[7:]
-		qvel = self.data.qvel[6:]
-		torque = self.kp*(target - qpos) - self.kd*qvel
-		self.data.ctrl[:] = torque
-		mujoco.mj_step(self.model, self.data)
-		self.t = (self.t + 1) % self.T
-		return self._get_obs(), self._compute_reward(), self.data.qpos[2]<0.5, False, {}
+		# scale action [-1,1] → control range handled by PD actuators
+		self.data.ctrl[:] = action
 
+		mujoco.mj_step(self.model, self.data)
+		self.t = (self.t+1) % self.T
+
+		obs = self._get_obs()
+		reward = self._compute_reward()
+		done = self._is_fallen()
+		return obs, reward, done, False, {}
+
+	# -------------------------
+	# Observations & reward
+	# -------------------------
 	def _get_obs(self):
 		ref_qpos = self.ref_qpos[self.t]
 		ref_qvel = self.ref_qvel[self.t]
-		return np.concatenate([self.data.qpos - ref_qpos, self.data.qvel - ref_qvel, [self.t/self.T]])
+		return np.concatenate([self.data.qpos - ref_qpos,
+							   self.data.qvel - ref_qvel,
+							   [self.t/self.T]])
 
 	def _compute_reward(self):
 		ref_qpos = self.ref_qpos[self.t]
@@ -127,3 +140,10 @@ class H1MimicEnv(gym.Env):
 		r_vel = np.exp(-0.1*qvel_err)
 		r_up = np.clip((self.data.qpos[2]-0.7),0,1)
 		return 0.6*r_pose + 0.2*r_vel + 0.2*r_up
+
+	# -------------------------
+	# Episode termination
+	# -------------------------
+	def _is_fallen(self):
+		# episode ends if robot base is below 0.5 m
+		return self.data.qpos[2] < 0.5
