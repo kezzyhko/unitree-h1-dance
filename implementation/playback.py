@@ -28,7 +28,7 @@ class DualVisualizer:
 		# --- RL env + model ---
 		self.env = H1MimicEnv(urdf_path=urdf_path, reference_path=ref_path)
 		self.obs, _ = self.env.reset()
-		self.model_rl_policy = PPO.load("h1_mimic")
+		self.model_rl_policy = PPO.load("model")
 
 		self.frame = 0
 
