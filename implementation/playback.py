@@ -124,7 +124,10 @@ class DualVisualizer:
 		# --- RL ROBOT ---
 		# =========================
 		action, _ = self.model_rl_policy.predict(self.obs, deterministic=True)
-		self.obs, _, _, _, _ = self.env.step(action)
+		self.obs, _, done, _, _ = self.env.step(action)
+
+		if done:
+			self.obs, _ = self.env.reset()
 
 		# copy RL sim → visual sim
 		self.data_rl.qpos[:] = self.env.data.qpos

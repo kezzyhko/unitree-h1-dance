@@ -56,8 +56,8 @@ class H1MimicEnv(gym.Env):
 			act.gainprm = np.zeros((10,1), dtype=np.float64)
 			act.biasprm = np.zeros((10,1), dtype=np.float64)
 
-			act.gainprm[0] = 100.0   # kp
-			act.biasprm[1] = -2.0    # kd
+			act.gainprm[0] = 500.0   # kp
+			act.biasprm[1] = -50.0    # -kd
 
 			# limit actions to joint range
 			act.ctrlrange = [j.range[0], j.range[1]]
@@ -103,23 +103,40 @@ class H1MimicEnv(gym.Env):
 	# -------------------------
 	def reset(self, seed=None, options=None):
 		super().reset(seed=seed)
-		self.t = np.random.randint(0, self.T)
-		self.data.qpos[:] = self.ref_qpos[self.t] + np.random.normal(0, 0.01, self.model.nq)
+
+		self.t = np.random.randint(0, self.T // 2)
+
+		self.data.qpos[:] = self.ref_qpos[self.t]
 		self.data.qvel[:] = self.ref_qvel[self.t]
+
+		# small noise only on joints
+		self.data.qpos[7:] += np.random.normal(0, 0.02, self.model.nq - 7)
+
 		mujoco.mj_forward(self.model, self.data)
 		return self._get_obs(), {}
 
 	def step(self, action):
-		# scale action [-1,1] → control range handled by PD actuators
-		self.data.ctrl[:] = action
+		ctrl = np.zeros(self.model.nu)
+		for i in range(self.model.nu):
+			j = self.model.actuator_trnid[i][0]
+			low, high = self.model.jnt_range[j]
+			ctrl[i] = low + (action[i] + 1.0) * 0.5 * (high - low)
+
+		self.data.ctrl[:] = ctrl
 
 		mujoco.mj_step(self.model, self.data)
-		self.t = (self.t+1) % self.T
+		self.t += 1
 
 		obs = self._get_obs()
 		reward = self._compute_reward()
+
 		done = self._is_fallen()
-		return obs, reward, done, False, {}
+		truncated = self.t >= self.T - 1
+
+		if done:
+			reward -= 5.0   # BIG penalty
+
+		return obs, reward, done, truncated, {}
 
 	# -------------------------
 	# Observations & reward
@@ -134,16 +151,43 @@ class H1MimicEnv(gym.Env):
 	def _compute_reward(self):
 		ref_qpos = self.ref_qpos[self.t]
 		ref_qvel = self.ref_qvel[self.t]
+
+		# --- joint tracking ---
 		qpos_err = np.mean((self.data.qpos[7:] - ref_qpos[7:])**2)
 		qvel_err = np.mean((self.data.qvel[6:] - ref_qvel[6:])**2)
-		r_pose = np.exp(-5.0*qpos_err)
-		r_vel = np.exp(-0.1*qvel_err)
-		r_up = np.clip((self.data.qpos[2]-0.7),0,1)
-		return 0.6*r_pose + 0.2*r_vel + 0.2*r_up
+
+		# --- root tracking ---
+		root_pos_err = np.sum((self.data.qpos[:3] - ref_qpos[:3])**2)
+
+		# orientation (quat distance)
+		dot = np.abs(np.dot(self.data.qpos[3:7], ref_qpos[3:7]))
+		root_rot_err = 1 - dot
+
+		# --- rewards ---
+		r_pose = np.exp(-10.0 * qpos_err)
+		r_vel  = np.exp(-0.5 * qvel_err)
+		r_root = np.exp(-20.0 * root_pos_err)
+		r_rot  = np.exp(-10.0 * root_rot_err)
+
+		# alive bonus
+		r_alive = 1.0
+
+		return (
+			0.4 * r_pose +
+			0.2 * r_vel +
+			0.2 * r_root +
+			0.1 * r_rot +
+			0.1 * r_alive
+		)
 
 	# -------------------------
 	# Episode termination
 	# -------------------------
 	def _is_fallen(self):
-		# episode ends if robot base is below 0.5 m
-		return self.data.qpos[2] < 0.5
+		height = self.data.qpos[2]
+
+		# torso tilt (z-axis alignment)
+		up = self.data.xmat[1].reshape(3, 3)[:, 2]
+		upright = up[2]
+
+		return (height < 0.6) or (upright < 0.3)
