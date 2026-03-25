@@ -2,6 +2,7 @@ from stable_baselines3 import PPO
 from stable_baselines3.common.monitor import Monitor
 from H1MimicEnv import H1MimicEnv
 import os
+import shutil
 
 env = H1MimicEnv(
 	urdf_path="../robot_model/h1.urdf",
@@ -28,8 +29,10 @@ except KeyboardInterrupt:
 finally:
 	log_dir = model.logger.dir
 	os.makedirs(log_dir, exist_ok=True)
-	model_path = log_dir + "/model"
+	model_path_without_extension = log_dir + "/model"
+	model_path = model_path_without_extension + ".zip"
 
-	print(f"Saving model to '{model_path}.zip'...")
-	model.save(model_path)
-	print(f"Model saved to '{model_path}.zip'")
+	print(f"Saving model to '{model_path}'...")
+	model.save(model_path_without_extension)
+	shutil.copy2(model_path, '.')
+	print(f"Model saved to '{model_path}'")
