@@ -19,7 +19,7 @@ model = PPO(
 	n_steps=2048,
 	batch_size=256,
 	gamma=0.99,
-	ent_coef=0.01,
+	ent_coef=0.001,
 	clip_range=0.2,
 	tensorboard_log="./tensorboard_log/"
 )

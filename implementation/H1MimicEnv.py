@@ -67,6 +67,10 @@ class H1MimicEnv(gym.Env):
 
 		# --- Load reference motion ---
 		ref = np.load(reference_path, allow_pickle=True).item()
+		self.ref_to_mj = [
+			ref["joint_order"].index(self.model.jnt(i).name)
+			for i in range(1, self.model.njnt)
+		]
 		self.ref_qpos = self._build_qpos(ref)
 		self.ref_qvel = self._compute_qvel(self.ref_qpos, ref["dt"])
 		self.T = len(self.ref_qpos)
@@ -75,7 +79,7 @@ class H1MimicEnv(gym.Env):
 
 		# Spaces
 		nq, nv, nu = self.model.nq, self.model.nv, self.model.nu
-		self.observation_space = gym.spaces.Box(-np.inf, np.inf, shape=(nq + nv + 1,))
+		self.observation_space = gym.spaces.Box(-np.inf, np.inf, shape=(len(self._get_obs()),))
 		self.action_space = gym.spaces.Box(-1.0, 1.0, shape=(nu,))
 
 	# -------------------------
@@ -87,7 +91,7 @@ class H1MimicEnv(gym.Env):
 			q = np.zeros(self.model.nq)
 			q[:3] = ref["root_pos"][i]
 			q[3:7] = ref["root_quat"][i][[3,0,1,2]]  # wxyz
-			q[7:] = ref["joint_pos"][i]
+			q[7:] = ref["joint_pos"][i][self.ref_to_mj]
 			qpos.append(q)
 		return np.array(qpos)
 
@@ -104,23 +108,34 @@ class H1MimicEnv(gym.Env):
 	def reset(self, seed=None, options=None):
 		super().reset(seed=seed)
 
-		self.t = np.random.randint(0, self.T // 2)
+		self.t = 0
 
-		self.data.qpos[:] = self.ref_qpos[self.t]
-		self.data.qvel[:] = self.ref_qvel[self.t]
-
-		# small noise only on joints
-		self.data.qpos[7:] += np.random.normal(0, 0.02, self.model.nq - 7)
+		# --- STANDING POSE ---
+		self.data.qpos[:] = self.ref_qpos[0]
+		self.data.qvel[:] = 0
 
 		mujoco.mj_forward(self.model, self.data)
+
 		return self._get_obs(), {}
 
 	def step(self, action):
 		ctrl = np.zeros(self.model.nu)
+
 		for i in range(self.model.nu):
-			j = self.model.actuator_trnid[i][0]
-			low, high = self.model.jnt_range[j]
-			ctrl[i] = low + (action[i] + 1.0) * 0.5 * (high - low)
+			joint_id = self.model.actuator_trnid[i][0]
+
+			# joint position index in qpos
+			qpos_adr = self.model.jnt_qposadr[joint_id]
+
+			# current joint position
+			q = self.data.qpos[qpos_adr]
+
+			# delta control (small change)
+			target = q + action[i] * 0.1
+
+			# clamp to joint limits (IMPORTANT)
+			low, high = self.model.jnt_range[joint_id]
+			ctrl[i] = np.clip(target, low, high)
 
 		self.data.ctrl[:] = ctrl
 
@@ -144,41 +159,29 @@ class H1MimicEnv(gym.Env):
 	def _get_obs(self):
 		ref_qpos = self.ref_qpos[self.t]
 		ref_qvel = self.ref_qvel[self.t]
-		return np.concatenate([self.data.qpos - ref_qpos,
-							   self.data.qvel - ref_qvel,
-							   [self.t/self.T]])
+		return np.concatenate([
+			self.data.qpos,
+			self.data.qvel,
+			self.data.qpos - ref_qpos,
+			self.data.qvel - ref_qvel,
+			[self.t/self.T]
+		])
 
 	def _compute_reward(self):
-		ref_qpos = self.ref_qpos[self.t]
-		ref_qvel = self.ref_qvel[self.t]
+		height = self.data.qpos[2]
 
-		# --- joint tracking ---
-		qpos_err = np.mean((self.data.qpos[7:] - ref_qpos[7:])**2)
-		qvel_err = np.mean((self.data.qvel[6:] - ref_qvel[6:])**2)
+		# torso upright (z-axis)
+		up = self.data.xmat[1].reshape(3, 3)[:, 2]
+		upright = up[2]
 
-		# --- root tracking ---
-		root_pos_err = np.sum((self.data.qpos[:3] - ref_qpos[:3])**2)
+		# penalties
+		vel_penalty = np.mean(self.data.qvel**2)
 
-		# orientation (quat distance)
-		dot = np.abs(np.dot(self.data.qpos[3:7], ref_qpos[3:7]))
-		root_rot_err = 1 - dot
+		r_height = np.exp(-5.0 * (height - 1.0)**2)
+		r_upright = (upright + 1.0) / 2.0  # normalize [-1,1] → [0,1]
+		r_still = np.exp(-0.1 * vel_penalty)
 
-		# --- rewards ---
-		r_pose = np.exp(-10.0 * qpos_err)
-		r_vel  = np.exp(-0.5 * qvel_err)
-		r_root = np.exp(-20.0 * root_pos_err)
-		r_rot  = np.exp(-10.0 * root_rot_err)
-
-		# alive bonus
-		r_alive = 1.0
-
-		return (
-			0.4 * r_pose +
-			0.2 * r_vel +
-			0.2 * r_root +
-			0.1 * r_rot +
-			0.1 * r_alive
-		)
+		return 0.5 * r_height + 0.4 * r_upright + 0.1 * r_still
 
 	# -------------------------
 	# Episode termination
@@ -186,8 +189,7 @@ class H1MimicEnv(gym.Env):
 	def _is_fallen(self):
 		height = self.data.qpos[2]
 
-		# torso tilt (z-axis alignment)
 		up = self.data.xmat[1].reshape(3, 3)[:, 2]
 		upright = up[2]
 
-		return (height < 0.6) or (upright < 0.3)
+		return (height < 0.8) or (upright < 0.7)
