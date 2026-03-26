@@ -72,6 +72,7 @@ class H1MimicEnv(gym.Env):
 			for i in range(1, self.model.njnt)
 		]
 		self.ref_qpos = self._build_qpos(ref)
+		self.stand_qpos = self.ref_qpos[0].copy()
 		self.ref_qvel = self._compute_qvel(self.ref_qpos, ref["dt"])
 		self.T = len(self.ref_qpos)
 		self.dt = ref["dt"]
@@ -111,7 +112,7 @@ class H1MimicEnv(gym.Env):
 		self.t = 0
 
 		# --- STANDING POSE ---
-		self.data.qpos[:] = self.ref_qpos[0]
+		self.data.qpos[:] = self.stand_qpos
 		self.data.qvel[:] = 0
 
 		mujoco.mj_forward(self.model, self.data)
@@ -170,18 +171,44 @@ class H1MimicEnv(gym.Env):
 	def _compute_reward(self):
 		height = self.data.qpos[2]
 
-		# torso upright (z-axis)
 		up = self.data.xmat[1].reshape(3, 3)[:, 2]
 		upright = up[2]
 
-		# penalties
 		vel_penalty = np.mean(self.data.qvel**2)
 
+		# --- new ---
+		feet_contact = self._feet_contact()
+
 		r_height = np.exp(-5.0 * (height - 1.0)**2)
-		r_upright = (upright + 1.0) / 2.0  # normalize [-1,1] → [0,1]
+		r_upright = (upright + 1.0) / 2.0
 		r_still = np.exp(-0.1 * vel_penalty)
 
-		return 0.5 * r_height + 0.4 * r_upright + 0.1 * r_still
+		r_contact = min(feet_contact / 2.0, 1.0)  # expect 2 feet
+
+		joint_err = np.mean((self.data.qpos[7:] - self.stand_qpos[7:])**2)
+		r_pose = np.exp(-2.0 * joint_err)
+
+		return (
+			0.3 * r_height +
+			0.3 * r_upright +
+			0.1 * r_still +
+			0.1 * r_contact +
+			0.2 * r_pose
+		)
+
+	def _feet_contact(self):
+		contacts = 0
+
+		for i in range(self.data.ncon):
+			c = self.data.contact[i]
+
+			g1 = self.model.geom(c.geom1).name
+			g2 = self.model.geom(c.geom2).name
+
+			if ("foot" in g1 and "ground" in g2) or ("foot" in g2 and "ground" in g1):
+				contacts += 1
+
+		return contacts
 
 	# -------------------------
 	# Episode termination
