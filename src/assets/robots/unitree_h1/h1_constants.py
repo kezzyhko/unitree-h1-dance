@@ -15,14 +15,14 @@ from mjlab.utils.spec_config import CollisionCfg
 ##
 
 H1_XML: Path = (
-  SRC_PATH / "assets" / "robots" / "unitree_h1" / "xmls" / "h1.urdf"
+  SRC_PATH / "assets" / "robots" / "unitree_h1" / "xmls" / "h1.xml"
 )
 assert H1_XML.exists()
 
 
 def get_assets(meshdir: str) -> dict[str, bytes]:
   assets: dict[str, bytes] = {}
-  update_assets(assets, H1_XML.parent / "meshes", meshdir)
+  update_assets(assets, H1_XML.parent / "update_assets", meshdir)
   return assets
 
 
@@ -48,7 +48,7 @@ H1_ACTUATOR_GO2HV_1 = BuiltinPositionActuatorCfg(
   },
   damping=2.0,
   effort_limit=40.0,
-  velocity_limit=9,
+  # velocity_limit=9,
   armature=0.01,
 )
 H1_ACTUATOR_GO2HV_2 = BuiltinPositionActuatorCfg(
@@ -59,7 +59,7 @@ H1_ACTUATOR_GO2HV_2 = BuiltinPositionActuatorCfg(
   stiffness=50.0,
   damping=2.0,
   effort_limit=18.0,
-  velocity_limit=20,
+  # velocity_limit=20,
   armature=0.01,
 )
 H1_ACTUATOR_M107_24_1 = BuiltinPositionActuatorCfg(
@@ -69,7 +69,7 @@ H1_ACTUATOR_M107_24_1 = BuiltinPositionActuatorCfg(
   stiffness=200.7,
   damping=4.0,
   effort_limit=300.0,
-  velocity_limit=14.0,
+  # velocity_limit=14.0,
   armature=0.01,
 )
 H1_ACTUATOR_M107_24_2 = BuiltinPositionActuatorCfg(
@@ -86,7 +86,7 @@ H1_ACTUATOR_M107_24_2 = BuiltinPositionActuatorCfg(
     "torso_joint": 6.0,
   },
   effort_limit=200.0,
-  velocity_limit=23.0,
+  # velocity_limit=23.0,
   armature=0.01,
 )
 
@@ -180,6 +180,10 @@ for a in H1_ARTICULATION.actuators:
   names = a.target_names_expr
   assert e is not None
   for n in names:
+    if isinstance(e, dict):
+      e = e[n]
+    if isinstance(s, dict):
+      s = s[n]
     H1_ACTION_SCALE[n] = 0.25 * e / s
 
 
