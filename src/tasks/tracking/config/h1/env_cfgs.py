@@ -44,17 +44,15 @@ def unitree_h1_flat_tracking_env_cfg(
     "pelvis",
     "left_hip_roll_link",
     "left_knee_link",
-    "left_ankle_roll_link",
+    "left_ankle_link",
     "right_hip_roll_link",
     "right_knee_link",
-    "right_ankle_roll_link",
+    "right_ankle_link",
     "torso_link",
     "left_shoulder_roll_link",
     "left_elbow_link",
-    "left_wrist_yaw_link",
     "right_shoulder_roll_link",
     "right_elbow_link",
-    "right_wrist_yaw_link",
   )
 
   cfg.events["foot_friction"].params[
@@ -65,8 +63,6 @@ def unitree_h1_flat_tracking_env_cfg(
   cfg.terminations["ee_body_pos"].params["body_names"] = (
     "left_ankle_roll_link",
     "right_ankle_roll_link",
-    "left_wrist_yaw_link",
-    "right_wrist_yaw_link",
   )
 
   cfg.viewer.body_name = "torso_link"
