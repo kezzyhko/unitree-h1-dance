@@ -11,4 +11,6 @@ deploy/robots/g1_23dof/build
 deploy/robots/r1/build
 deploy/robots/a2/build
 src/assets/motions/g1/dance1_subject2.npz
+src/assets/motions/h1/h1_dance.npz
+src/assets/motions/h1/h1_dance.csv
 simulate/build
