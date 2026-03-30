@@ -36,16 +36,22 @@ def get_spec() -> mujoco.MjSpec:
 # Actuator config.
 ##
 
-H1_ACTUATOR_GO2HV_1 = BuiltinPositionActuatorCfg(
+H1_ACTUATOR_GO2HV_1_ANKLE = BuiltinPositionActuatorCfg(
   target_names_expr=(
     ".*ankle.*",
+  ),
+  stiffness=40.0,
+  damping=2.0,
+  effort_limit=40.0,
+  # velocity_limit=9,
+  armature=0.01,
+)
+H1_ACTUATOR_GO2HV_1_SHOULDER = BuiltinPositionActuatorCfg(
+  target_names_expr=(
     ".*_shoulder_pitch_.*",
     ".*_shoulder_roll_.*",
   ),
-  stiffness={
-    ".*ankle.*": 40.0,
-    ".*_shoulder_.*": 100.0,
-  },
+  stiffness=100.0,
   damping=2.0,
   effort_limit=40.0,
   # velocity_limit=9,
@@ -72,19 +78,22 @@ H1_ACTUATOR_M107_24_1 = BuiltinPositionActuatorCfg(
   # velocity_limit=14.0,
   armature=0.01,
 )
-H1_ACTUATOR_M107_24_2 = BuiltinPositionActuatorCfg(
+H1_ACTUATOR_M107_24_2_HIP = BuiltinPositionActuatorCfg(
   target_names_expr=(
     ".*_hip_.*",
+  ),
+  stiffness=150.0,
+  damping=2.0,
+  effort_limit=200.0,
+  # velocity_limit=23.0,
+  armature=0.01,
+)
+H1_ACTUATOR_M107_24_2_TORSO = BuiltinPositionActuatorCfg(
+  target_names_expr=(
     "torso_joint",
   ),
-  stiffness={
-    ".*_hip_.*": 150.0,
-    "torso_joint": 300.0,
-  },
-  damping={
-    ".*_hip_.*": 2.0,
-    "torso_joint": 6.0,
-  },
+  stiffness=300.0,
+  damping=6.0,
   effort_limit=200.0,
   # velocity_limit=23.0,
   armature=0.01,
@@ -149,9 +158,11 @@ FEET_ONLY_COLLISION = CollisionCfg(
 
 H1_ARTICULATION = EntityArticulationInfoCfg(
   actuators=(
-    H1_ACTUATOR_M107_24_2,
+    H1_ACTUATOR_M107_24_2_HIP,
+    H1_ACTUATOR_M107_24_2_TORSO,
     H1_ACTUATOR_M107_24_1,
-    H1_ACTUATOR_GO2HV_1,
+    H1_ACTUATOR_GO2HV_1_ANKLE,
+    H1_ACTUATOR_GO2HV_1_SHOULDER,
     H1_ACTUATOR_GO2HV_2,
   ),
   soft_joint_pos_limit_factor=0.9,
@@ -180,10 +191,6 @@ for a in H1_ARTICULATION.actuators:
   names = a.target_names_expr
   assert e is not None
   for n in names:
-    if isinstance(e, dict):
-      e = e[n]
-    if isinstance(s, dict):
-      s = s[n]
     H1_ACTION_SCALE[n] = 0.25 * e / s
 
 
