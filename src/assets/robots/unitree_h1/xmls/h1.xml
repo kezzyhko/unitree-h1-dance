@@ -225,24 +225,24 @@
   </sensor>
 
 <!--   <actuator>
-    <motor class="h1" name="left_hip_yaw" joint="left_hip_yaw" ctrlrange="-200 200"/>
-    <motor class="h1" name="left_hip_roll" joint="left_hip_roll" ctrlrange="-200 200"/>
-    <motor class="h1" name="left_hip_pitch" joint="left_hip_pitch" ctrlrange="-200 200"/>
-    <motor class="h1" name="left_knee" joint="left_knee" ctrlrange="-300 300"/>
-    <motor class="h1" name="left_ankle" joint="left_ankle" ctrlrange="-40 40"/>
-    <motor class="h1" name="right_hip_yaw" joint="right_hip_yaw" ctrlrange="-200 200"/>
-    <motor class="h1" name="right_hip_roll" joint="right_hip_roll" ctrlrange="-200 200"/>
-    <motor class="h1" name="right_hip_pitch" joint="right_hip_pitch" ctrlrange="-200 200"/>
-    <motor class="h1" name="right_knee" joint="right_knee" ctrlrange="-300 300"/>
-    <motor class="h1" name="right_ankle" joint="right_ankle" ctrlrange="-40 40"/>
-    <motor class="h1" name="torso" joint="torso" ctrlrange="-200 200"/>
-    <motor class="h1" name="left_shoulder_pitch" joint="left_shoulder_pitch" ctrlrange="-40 40"/>
-    <motor class="h1" name="left_shoulder_roll" joint="left_shoulder_roll" ctrlrange="-40 40"/>
-    <motor class="h1" name="left_shoulder_yaw" joint="left_shoulder_yaw" ctrlrange="-18 18"/>
-    <motor class="h1" name="left_elbow" joint="left_elbow" ctrlrange="-18 18"/>
-    <motor class="h1" name="right_shoulder_pitch" joint="right_shoulder_pitch" ctrlrange="-40 40"/>
-    <motor class="h1" name="right_shoulder_roll" joint="right_shoulder_roll" ctrlrange="-40 40"/>
-    <motor class="h1" name="right_shoulder_yaw" joint="right_shoulder_yaw" ctrlrange="-18 18"/>
-    <motor class="h1" name="right_elbow" joint="right_elbow" ctrlrange="-18 18"/>
+    <motor class="h1" name="left_hip_yaw" joint="left_hip_yaw_joint" ctrlrange="-200 200"/>
+    <motor class="h1" name="left_hip_roll" joint="left_hip_roll_joint" ctrlrange="-200 200"/>
+    <motor class="h1" name="left_hip_pitch" joint="left_hip_pitch_joint" ctrlrange="-200 200"/>
+    <motor class="h1" name="left_knee" joint="left_knee_joint" ctrlrange="-300 300"/>
+    <motor class="h1" name="left_ankle" joint="left_ankle_joint" ctrlrange="-40 40"/>
+    <motor class="h1" name="right_hip_yaw" joint="right_hip_yaw_joint" ctrlrange="-200 200"/>
+    <motor class="h1" name="right_hip_roll" joint="right_hip_roll_joint" ctrlrange="-200 200"/>
+    <motor class="h1" name="right_hip_pitch" joint="right_hip_pitch_joint" ctrlrange="-200 200"/>
+    <motor class="h1" name="right_knee" joint="right_knee_joint" ctrlrange="-300 300"/>
+    <motor class="h1" name="right_ankle" joint="right_ankle_joint" ctrlrange="-40 40"/>
+    <motor class="h1" name="torso" joint="torso_joint" ctrlrange="-200 200"/>
+    <motor class="h1" name="left_shoulder_pitch" joint="left_shoulder_pitch_joint" ctrlrange="-40 40"/>
+    <motor class="h1" name="left_shoulder_roll" joint="left_shoulder_roll_joint" ctrlrange="-40 40"/>
+    <motor class="h1" name="left_shoulder_yaw" joint="left_shoulder_yaw_joint" ctrlrange="-18 18"/>
+    <motor class="h1" name="left_elbow" joint="left_elbow_joint" ctrlrange="-18 18"/>
+    <motor class="h1" name="right_shoulder_pitch" joint="right_shoulder_pitch_joint" ctrlrange="-40 40"/>
+    <motor class="h1" name="right_shoulder_roll" joint="right_shoulder_roll_joint" ctrlrange="-40 40"/>
+    <motor class="h1" name="right_shoulder_yaw" joint="right_shoulder_yaw_joint" ctrlrange="-18 18"/>
+    <motor class="h1" name="right_elbow" joint="right_elbow_joint" ctrlrange="-18 18"/>
   </actuator> -->
 </mujoco>

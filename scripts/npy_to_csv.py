@@ -1,13 +1,16 @@
 import numpy as np
 import argparse
 
+ROOT_RELATIVE_POS = np.array([-0.04452, -0.01891, 0.27756])
+
 def main(config):
 	reference = np.load(config.input_file, allow_pickle=True).item()
+
 	with open(f"./src/assets/motions/h1/{config.output_name}", 'w') as csv_file:
 		reference_length = len(reference["root_pos"])
 		for i in range(reference_length):
 			row_values = np.concatenate((
-				reference['root_pos'][i],
+				reference['root_pos'][i] - ROOT_RELATIVE_POS,
 				reference['root_quat'][i],
 				reference['joint_pos'][i],
 			))
