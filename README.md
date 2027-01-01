@@ -2,6 +2,12 @@
 
 This repo is based on [unitree_rl_mjlab](https://github.com/unitreerobotics/unitree_rl_mjlab). The changes are focused on making motion tracking work with Unitree H1 robot.
 
+<a href="https://www.youtube.com/watch?v=3KgYAmwtRo0">
+  <b>▶ Watch demo on YouTube</b>
+  <br>
+  <img src="https://img.youtube.com/vi/3KgYAmwtRo0/maxresdefault.jpg" width="50%" alt="Watch the video">
+</a>
+
 ## Input
 
 Input motion ```src/assets/motions/h1/h1_dance.npy``` contains a ```numpy``` dictionary with the following keys:
